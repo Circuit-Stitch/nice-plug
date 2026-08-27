@@ -35,8 +35,8 @@ The length framing is symmetric. `ext_state_save` writes the byte count that
 `Vec::with_capacity` returns exactly the requested capacity on this platform, so
 `spare_capacity_mut()` is not reading past the end of the stream.
 
-The validator sets parameter values through the process function rather than
-through `flush`. That path is the one to check first.
+The validator sets the parameter values through `params.flush()`. clap-validator
+describes this test as using the process function. The code calls `flush`.
 
 ## Reproducing
 
@@ -47,9 +47,26 @@ through `flush`. That path is the one to check first.
 Three tests fail the same way: `state-reproducibility-basic`,
 `state-reproducibility-binary` and `state-reproducibility-buffered`.
 
+## What the VST3 wrapper does
+
+pluginval 1.0.4 passes `gain.vst3` at strictness 5 and 10, including both of its
+state tests. That result does not clear the VST3 wrapper.
+
+pluginval saves its reference state before it randomizes the parameters. Both
+state tests run ahead of Automation, Parameters and Fuzz parameters, and nothing
+before them leaves a parameter away from its default. The reference state holds
+the defaults. A wrapper that returned defaults from every load would satisfy the
+check and pass.
+
+clap-validator also recreates the plugin instance before it loads. pluginval
+reuses the same one.
+
 ## Scope
 
 `gain`, `gain_egui` and `poly_mod_synth` all fail. Debug and release builds both
-fail. The bug is in the CLAP wrapper, not in any example.
+fail.
+
+The layer that holds the fault is not established. Only the CLAP wrapper has
+been run against a test that can detect this.
 
 Observed on nice-plug 0.3.0, macOS 26.6.2, arm64, Rust 1.98.0.
